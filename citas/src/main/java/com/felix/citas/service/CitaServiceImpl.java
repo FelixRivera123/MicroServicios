@@ -95,13 +95,9 @@ public class CitaServiceImpl implements CitaService {
 
         boolean cambioMedico = !idMedicoAnterior.equals(request.idMedico());
 
-        MedicoResponse medicoNuevo;
-
-        if (cambioMedico) {
-            medicoNuevo = validarMedicoDisponible(request.idMedico());
-        } else {
-            medicoNuevo = obtenerMedicoActivo(request.idMedico());
-        }
+        MedicoResponse medicoNuevo = cambioMedico
+                ? validarMedicoDisponible(request.idMedico())
+                : obtenerMedicoActivo(request.idMedico());
 
         cita.actualizar(
                 request.idPaciente(),

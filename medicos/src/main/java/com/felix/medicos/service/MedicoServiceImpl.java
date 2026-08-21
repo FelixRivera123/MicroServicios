@@ -110,19 +110,6 @@ public class MedicoServiceImpl implements MedicoService {
     }
 
     @Override
-    public void actualizarDisponibilidadInterna(Long idMedico, Long idDisponibilidad) {
-        Medico medico = obtenerMedicoActivoOException(idMedico);
-
-        DisponibilidadMedico disponibilidad = DisponibilidadMedico.obtenerDisponibilidadPorCodigo(idDisponibilidad);
-
-        medico.actualizarDisponibilidad(disponibilidad);
-
-        medicoRepository.save(medico);
-
-        log.info("La disponibilidad del medico {} se actulizo a {}", idMedico, disponibilidad);
-    }
-
-    @Override
     public void eliminar(Long id) {
         Medico medico = obtenerMedicoActivoOException(id);
 

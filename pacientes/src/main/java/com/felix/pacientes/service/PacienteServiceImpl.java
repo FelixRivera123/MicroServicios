@@ -57,24 +57,9 @@ public class PacienteServiceImpl implements PacienteService {
 
         Paciente paciente = pacienteMapper.requestAEntidad(request);
 
-        log.info("Calculando Imc");
-
-        Double imc = calcularImc(
-                paciente.getPeso(),
-                paciente.getEstatura()
-        );
-
-        log.info("Generando Numero de Expediente");
-
-        String expediente = generarNumeroExpediente(
-                paciente.getTelefono()
-        );
-
         log.info("Generando Paciente");
 
         paciente.asignarDatosRegistro(
-                imc,
-                expediente,
                 EstadoRegistro.ACTIVO
         );
 
@@ -100,13 +85,6 @@ public class PacienteServiceImpl implements PacienteService {
                 id
         );
 
-        Double imc = calcularImc(
-                request.peso(),
-                request.estatura()
-        );
-
-        String numExpediente = generarNumeroExpediente(request.telefono());
-
         paciente.actualizarDatos(
                 request.nombre().trim(),
                 request.apellidoPaterno().trim(),
@@ -114,9 +92,7 @@ public class PacienteServiceImpl implements PacienteService {
                 request.edad(),
                 request.peso(),
                 request.estatura(),
-                imc,
                 request.email().toLowerCase().trim(),
-                numExpediente,
                 request.telefono().trim(),
                 request.direccion().trim()
         );
@@ -158,22 +134,6 @@ public class PacienteServiceImpl implements PacienteService {
         return pacienteRepository
                 .findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Paciente no encontrado"));
-    }
-
-
-
-    private Double calcularImc(Double peso, Double altura){
-        return peso/(altura*altura);
-    }
-
-    private String generarNumeroExpediente(String telefono) {
-        StringBuilder numeroExpediente = new StringBuilder();
-
-        for (char numero : telefono.toCharArray()) {
-            numeroExpediente.append(numero).append("X");
-        }
-
-        return numeroExpediente.toString();
     }
 
     private void validarDuplicados(String email, String telefono) {
