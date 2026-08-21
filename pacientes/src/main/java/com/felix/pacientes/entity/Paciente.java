@@ -98,18 +98,19 @@ public class Paciente {
             Short edad,
             Double peso,
             Double estatura,
-            Double imc,
             String email,
-            String numExpediente,
             String telefono,
             String direccion
     ) {
+
+        String nuevoExpediente = generarNumeroExpediente(telefono);
+
         validarDatos(
                 nombre,
                 apellidoPaterno,
                 apellidoMaterno,
                 email,
-                numExpediente,
+                nuevoExpediente,
                 telefono,
                 direccion
         );
@@ -120,25 +121,40 @@ public class Paciente {
         this.edad = edad;
         this.peso = peso;
         this.estatura = estatura;
-        this.imc = imc;
+        this.imc = calcularImc(peso, estatura);
         this.email = email;
-        this.numExpediente = numExpediente;
         this.telefono = telefono;
+        this.numExpediente = nuevoExpediente;
         this.direccion = direccion;
     }
 
     public void asignarDatosRegistro(
-            Double imc,
-            String numExpediente,
             EstadoRegistro estadoRegistro
     ) {
-        this.imc = imc;
-        this.numExpediente = numExpediente;
+        this.imc = calcularImc(
+                this.peso,
+                this.estatura
+        );
+        this.numExpediente = generarNumeroExpediente(telefono);
         this.estadoRegistro = estadoRegistro;
     }
 
     public void eliminar(){
 
         this.estadoRegistro = EstadoRegistro.ELIMINADO;
+    }
+
+    private static Double calcularImc(Double peso, Double altura){
+        return peso/(altura*altura);
+    }
+
+    private static String generarNumeroExpediente(String telefono) {
+        StringBuilder numeroExpediente = new StringBuilder();
+
+        for (char numero : telefono.toCharArray()) {
+            numeroExpediente.append(numero).append("X");
+        }
+
+        return numeroExpediente.toString();
     }
 }
