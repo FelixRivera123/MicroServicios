@@ -10,4 +10,5 @@ public interface MedicoService extends CrudServices <MedicoRequest, MedicoRespon
 
     void actualizarDisponibilidadMedico(Long idMedico, Long idDisponibilidad);
 
+    void actualizarDisponibilidadInterna(Long idMedico, Long idDisponibilidad);
 }

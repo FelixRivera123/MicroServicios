@@ -1,11 +1,11 @@
 package com.felix.pacientes.service;
 
+import com.felix.commons.client.CitaClient;
 import com.felix.commons.dto.paciente.PacienteRequest;
 import com.felix.commons.dto.paciente.PacienteResponse;
 import com.felix.commons.enums.EstadoRegistro;
 import com.felix.commons.exceptions.EntidadRelacionadaException;
 import com.felix.commons.exceptions.RecursoNoEncontradoException;
-import com.felix.pacientes.PacientesApplication;
 import com.felix.pacientes.entity.Paciente;
 import com.felix.pacientes.mapper.PacienteMapper;
 import com.felix.pacientes.repository.PacienteRepository;
@@ -20,10 +20,11 @@ import java.util.List;
 @AllArgsConstructor
 @Transactional
 @Slf4j
-public class PacienteServiceImpl implements PacientesApplication.PacienteService {
+public class PacienteServiceImpl implements PacienteService {
 
     private final PacienteRepository pacienteRepository;
     private final PacienteMapper pacienteMapper;
+    private final CitaClient citaClient;
 
     @Override
     @Transactional(readOnly = true)
@@ -89,6 +90,8 @@ public class PacienteServiceImpl implements PacientesApplication.PacienteService
 
         Paciente paciente = obtenerPacienteActivo(id);
 
+        validarSinCitasBloqueantes(id);
+
         log.info("Actualizando paciente con id: {}", id);
 
         validarDuplicadosActualizacion(
@@ -129,6 +132,9 @@ public class PacienteServiceImpl implements PacientesApplication.PacienteService
     public void eliminar(Long id) {
 
         Paciente paciente = obtenerPacienteActivo(id);
+
+        validarSinCitasBloqueantes(id);
+
         paciente.eliminar();
         pacienteRepository.save(paciente);
     }
@@ -210,5 +216,12 @@ public class PacienteServiceImpl implements PacientesApplication.PacienteService
         )) throw new EntidadRelacionadaException(
                 "Ya existe otro paciente activo con ese teléfono"
         );
+    }
+
+    private void validarSinCitasBloqueantes(Long idPaciente){
+        boolean tieneCitasBloqueantes = citaClient.pacienteTieneCitasBloqueantes(idPaciente);
+
+        if (tieneCitasBloqueantes)
+            throw new EntidadRelacionadaException("El paciente tiene una cita confirmada o en curso");
     }
 }

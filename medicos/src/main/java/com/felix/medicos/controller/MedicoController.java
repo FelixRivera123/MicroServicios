@@ -30,6 +30,15 @@ public class MedicoController extends CommonController<MedicoRequest, MedicoResp
             @PathVariable @Positive(message = "El idDisponibilidad debe ser positivo") Long idDisponibilidad
     ){
         service.actualizarDisponibilidadMedico(idMedico, idDisponibilidad);
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{idMedico}/disponibilidad-interna/{idDisponibilidad}")
+    public ResponseEntity<Void> actualizarDisponibilidadInterna(
+            @PathVariable("idMedico") @Positive(message = "El idMedico debe ser positivo") Long idMedico,
+            @PathVariable("idDisponibilidad") @Positive(message = "El idDisponibilidad debe ser positivo") Long idDisponibilidad){
+        service.actualizarDisponibilidadInterna(idMedico, idDisponibilidad);
+        return ResponseEntity.noContent().build();
+    }
+
 }

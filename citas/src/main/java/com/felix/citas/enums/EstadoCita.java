@@ -10,7 +10,7 @@ import java.util.Set;
 
 @RequiredArgsConstructor
 @Getter
-public enum EstadoCita {
+public enum  EstadoCita {
 
     PENDIENTE(1L, "Pendiente de confirmar", true, true) {
         @Override

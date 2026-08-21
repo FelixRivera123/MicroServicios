@@ -17,7 +17,7 @@ public class CitaMapper implements CommonMapper<CitaRequest, CitaResponse, Cita>
     public Cita requestAEntidad(CitaRequest request) {
         if (request == null) return null;
 
-        return Cita.crar(
+        return Cita.crear(
                 request.idPaciente(),
                 request.idMedico(),
                 request.fechaCita(),
@@ -25,7 +25,8 @@ public class CitaMapper implements CommonMapper<CitaRequest, CitaResponse, Cita>
     }
 
     @Override
-    public CitaResponse entidadAResponse(Cita entidad) {
+    public CitaResponse entidadAResponse(
+            Cita entidad) {
         if (entidad == null) return null;
 
         return new CitaResponse(
@@ -42,8 +43,8 @@ public class CitaMapper implements CommonMapper<CitaRequest, CitaResponse, Cita>
 
         return new CitaResponse(
                 entidad.getId(),
-                null,
-                null,
+                pacienteResponseADatosPaciente(paciente),
+                medicoResponseADatosMedico(medico),
                 entidad.getFechaCita(),
                 entidad.getSintomas(),
                 entidad.getEstadoCita().getDescripcion());
@@ -59,7 +60,7 @@ public class CitaMapper implements CommonMapper<CitaRequest, CitaResponse, Cita>
                 paciente.edad() + " años",
                 paciente.peso() + " kg.",
                 paciente.estatura() + " m.",
-                "",
+                String.valueOf(paciente.imc()),
                 paciente.telefono()
         );
     }
