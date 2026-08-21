@@ -1,10 +1,12 @@
 package com.felix.medicos.service;
 
+import com.felix.commons.client.CitaClient;
 import com.felix.commons.dto.medico.MedicoRequest;
 import com.felix.commons.dto.medico.MedicoResponse;
 import com.felix.commons.enums.DisponibilidadMedico;
 import com.felix.commons.enums.EspecialidadMedico;
 import com.felix.commons.enums.EstadoRegistro;
+import com.felix.commons.exceptions.EntidadRelacionadaException;
 import com.felix.commons.exceptions.RecursoNoEncontradoException;
 import com.felix.medicos.entity.Medico;
 import com.felix.medicos.mapper.MedicoMapper;
@@ -24,6 +26,7 @@ public class MedicoServiceImpl implements MedicoService {
 
     private final MedicoRepository medicoRepository;
     private final MedicoMapper medicoMapper;
+    private final CitaClient citaClient;
 
     @Override
     public List<MedicoResponse> listar() {
@@ -65,6 +68,9 @@ public class MedicoServiceImpl implements MedicoService {
     public MedicoResponse actualizar(MedicoRequest request, Long id) {
 
         Medico medico = obtenerMedicoActivoOException(id);
+
+        validarSinCitasBloqueantes(id);
+
         log.info("Actualizando medico {}", id);
 
         validarCambiosUnicos(request,id);
@@ -80,13 +86,15 @@ public class MedicoServiceImpl implements MedicoService {
                 EspecialidadMedico.obtenerEspecialidadPorCodigo(request.idEspecialidad())
         );
 
-        return null;
+        return medicoMapper.entidadAResponse(medico);
     }
 
     @Override
     public void actualizarDisponibilidadMedico(Long idMedico, Long idDisponibilidad) {
 
         Medico medico = obtenerMedicoActivoOException(idMedico);
+
+        validarCambioManualDisponibilidad(idMedico);
 
         log.info("Actualizando disponibilidad del medico con id {}", idMedico);
 
@@ -96,16 +104,37 @@ public class MedicoServiceImpl implements MedicoService {
 
         medico.actualizarDisponibilidad(nuevaDisponibilidad);
 
+        medicoRepository.save(medico);
+
         log.info("Disponibilidad del medico con id {} cambio de {} a {}", idMedico, disponibilidadAnterior, nuevaDisponibilidad);
+    }
+
+    @Override
+    public void actualizarDisponibilidadInterna(Long idMedico, Long idDisponibilidad) {
+        Medico medico = obtenerMedicoActivoOException(idMedico);
+
+        DisponibilidadMedico disponibilidad = DisponibilidadMedico.obtenerDisponibilidadPorCodigo(idDisponibilidad);
+
+        medico.actualizarDisponibilidad(disponibilidad);
+
+        medicoRepository.save(medico);
+
+        log.info("La disponibilidad del medico {} se actulizo a {}", idMedico, disponibilidad);
     }
 
     @Override
     public void eliminar(Long id) {
         Medico medico = obtenerMedicoActivoOException(id);
 
+        validarSinCitasBloqueantes(id);
+
         log.info("Eliminando medico con id {}", id);
 
         medico.eliminar();
+
+        medicoRepository.save(medico);
+
+        log.info("Médico con id {} marcado como eliminado", id);
     }
 
 
@@ -122,19 +151,19 @@ public class MedicoServiceImpl implements MedicoService {
 
         if (medicoRepository.existsByEmailIgnoreCaseAndEstadoRegistro(
                 request.email().trim(), EstadoRegistro.ACTIVO))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con el email: "  + request.email());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con el email: "  + request.email());
 
         log.info("Validando telefono...");
 
         if (medicoRepository.existsByTelefonoAndEstadoRegistro(
                 request.telefono().trim(), EstadoRegistro.ACTIVO))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con el telefono: "  + request.telefono());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con el telefono: "  + request.telefono());
 
         log.info("Validando cedula...");
 
         if (medicoRepository.existsByCedulaProfesionalIgnoreCaseAndEstadoRegistro(
                 request.cedulaProfesional().trim(), EstadoRegistro.ACTIVO))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con la cedula profesional: "  + request.cedulaProfesional());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con la cedula profesional: "  + request.cedulaProfesional());
     }
 
     private void validarCambiosUnicos(MedicoRequest request, Long id) {
@@ -142,18 +171,32 @@ public class MedicoServiceImpl implements MedicoService {
 
         if (medicoRepository.existsByEmailIgnoreCaseAndEstadoRegistroAndIdNot(
                 request.email().trim(), EstadoRegistro.ACTIVO, id))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con el email: "  + request.email());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con el email: "  + request.email());
 
         log.info("Validando telefono...");
 
         if (medicoRepository.existsByTelefonoAndEstadoRegistroAndIdNot(
                 request.telefono().trim(), EstadoRegistro.ACTIVO, id))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con el telefono: "  + request.telefono());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con el telefono: "  + request.telefono());
 
         log.info("Validando cedula...");
 
         if (medicoRepository.existsByCedulaProfesionalIgnoreCaseAndEstadoRegistroAndIdNot(
                 request.cedulaProfesional().trim(), EstadoRegistro.ACTIVO, id))
-            throw new IllegalArgumentException("Ya existe un medico activo registrado con la cedula profesional: "  + request.cedulaProfesional());
+            throw new EntidadRelacionadaException("Ya existe un medico activo registrado con la cedula profesional: "  + request.cedulaProfesional());
+    }
+
+    private void validarSinCitasBloqueantes(Long idMedico){
+        if (citaClient.medicoTieneCitasBloqueantes(idMedico))
+            throw new EntidadRelacionadaException(
+                    "El medico tiene una cita confirmada o en cursp"
+            );
+    }
+
+    private void validarCambioManualDisponibilidad(Long idMedico){
+        if (citaClient.medicoTieneCitasActivas(idMedico))
+            throw new EntidadRelacionadaException(
+                    "No se puede cambiar manualmente la disponibilidad porque el medico tiene una cita activa"
+            );
     }
 }

@@ -128,7 +128,7 @@ public class Cita {
         this.estadoCita = nuevoEstado;
     }
 
-    public static Cita crar(
+    public static Cita crear(
             Long idPaciente,
             Long idMedico,
             LocalDateTime fechaCita,
